@@ -177,3 +177,4 @@ src/polus/plugins/_plugins/manifests/*
 
 #husky
 node_modules
+uv.lock

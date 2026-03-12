@@ -7,7 +7,15 @@ import filepattern as fp
 import numpy as np
 import pandas as pd
 import pytest
-import vaex
+
+try:
+    import vaex
+
+    HAS_VAEX = True
+except ImportError:
+    HAS_VAEX = False
+    vaex = None  # type: ignore[assignment]
+
 from polus.tabular.transforms.tabular_merger import tabular_merger as tm
 
 
@@ -85,7 +93,8 @@ class Generatedata:
         self.df.to_feather(pathlib.Path(self.inp_dir, self.out_name))
 
     def hdf_func(self) -> None:
-        """Convert pandas dataframe to hdf5 file format."""
+        """Convert pandas dataframe to hdf5 file format (requires vaex; skipped on Python 3.13)."""
+        assert HAS_VAEX, "HDF5 test data requires vaex (not used on Python 3.13)"
         v_df = vaex.from_pandas(self.df, copy_index=False)
         v_df.export(pathlib.Path(self.inp_dir, self.out_name))
 
@@ -109,7 +118,17 @@ class Generatedata:
             f.unlink()
 
 
-FILE_EXT = [[".hdf5", ".parquet", ".csv", ".feather", ".arrow"]]
+# On Python 3.13 vaex is not installed; skip .hdf5 so we don't need vaex to create test data
+FILE_EXT = (
+    [[".hdf5", ".parquet", ".csv", ".feather", ".arrow"]]
+    if HAS_VAEX
+    else [[".parquet", ".csv", ".feather", ".arrow"]]
+)
+
+
+def open_merged(path: pathlib.Path) -> pd.DataFrame:
+    """Read merged .arrow output so tests work with or without vaex (e.g. on Python 3.13)."""
+    return pd.read_feather(path)
 
 
 @pytest.fixture(params=FILE_EXT)
@@ -141,7 +160,7 @@ def test_mergingfiles_row_wise_samerows(poly: list[str]) -> None:
         )
 
         outfile = [f for f in d1.get_out_dir().iterdir() if f.suffix == ".arrow"][0]
-        merged = vaex.open(outfile)
+        merged = open_merged(outfile)
         assert len(merged["file"].unique()) == 3
         d1.clean_directories()
 
@@ -178,7 +197,7 @@ def test_mergingfiles_row_wise_unequalrows(poly: list[str]) -> None:
             out_dir=d1.get_out_dir(),
         )
         outfile = [f for f in d1.get_out_dir().iterdir() if f.suffix == ".arrow"][0]
-        merged = vaex.open(outfile)
+        merged = open_merged(outfile)
         assert len(merged["file"].unique()) == 3
         assert merged.shape[0] > 300
         d1.clean_directories()
@@ -206,8 +225,8 @@ def test_mergingfiles_column_wise_equalrows(poly: list[str]) -> None:
             out_dir=d1.get_out_dir(),
         )
         outfile = [f for f in d1.get_out_dir().iterdir() if f.suffix == ".arrow"][0]
-        merged = vaex.open(outfile)
-        assert len(merged.get_column_names()) == 12
+        merged = open_merged(outfile)
+        assert len(merged.columns) == 12
         assert merged.shape[0] == 100
         d1.clean_directories()
 
@@ -239,8 +258,8 @@ def test_mergingfiles_column_wise_unequalrows(poly: list[str]) -> None:
             out_dir=d1.get_out_dir(),
         )
         outfile = [f for f in d1.get_out_dir().iterdir() if f.suffix == ".arrow"][0]
-        merged = vaex.open(outfile)
-        assert len(merged.get_column_names()) == 13
-        assert "indexcolumn" in merged.get_column_names()
+        merged = open_merged(outfile)
+        assert len(merged.columns) == 13
+        assert "indexcolumn" in merged.columns
         assert merged.shape[0] == 200
         d1.clean_directories()
