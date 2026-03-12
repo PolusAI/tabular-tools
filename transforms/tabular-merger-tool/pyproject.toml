@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "polus-tabular-transforms-tabular-merger"
-version = "0.1.4-dev0"
+version = "0.1.5-dev0"
 description = "Merge vaex supported tabular file format into a single merged file."
 authors = [
 "Nick Schaub <nick.schaub@nih.gov>",
@@ -11,7 +11,7 @@ packages = [{include = "polus", from = "src"}]
 
 [project]
 name = "polus-tabular-transforms-tabular-merger"
-version = "0.1.4-dev0"
+version = "0.1.5-dev0"
 description = "Merge vaex supported tabular file format into a single merged file."
 readme = "README.md"
 requires-python = ">=3.12,<3.14"

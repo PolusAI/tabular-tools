@@ -6,7 +6,8 @@ import os
 import pathlib
 import sys
 from collections import Counter
-from typing import Any, Optional
+from typing import Any
+from typing import Optional
 
 import numpy as np
 from tqdm import tqdm
@@ -89,11 +90,15 @@ def _load_file_pandas(in_file: pathlib.Path) -> pd.DataFrame:
         return pd.read_feather(p)
     if p.suffix == ".hdf5":
         return pd.read_hdf(p)
-    raise ValueError(f"Unsupported file format: {p.suffix}")
+    msg = f"Unsupported file format: {p.suffix}"
+    raise ValueError(msg)
 
 
 def _sorted_dataframe_list_pandas(dfs: list[pd.DataFrame]) -> list[pd.DataFrame]:
-    """Reorder list of DataFrames by size (largest first) for column merge; ties get lower keys."""
+    """Reorder list of DataFrames by size (largest first).
+
+    For column merge; ties get lower keys.
+    """
     sizes = [len(d) for d in dfs]
     size_by_idx = list(sizes)
     for s in set(sizes):
@@ -101,11 +106,15 @@ def _sorted_dataframe_list_pandas(dfs: list[pd.DataFrame]) -> list[pd.DataFrame]
         if len(indices_with_s) > 1:
             for j, i in enumerate(indices_with_s):
                 size_by_idx[i] = s - j  # tie-break so largest size still sorts first
-    ordered_indices = sorted(range(len(dfs)), key=lambda i: size_by_idx[i], reverse=True)
+    ordered_indices = sorted(
+        range(len(dfs)),
+        key=lambda i: size_by_idx[i],
+        reverse=True,
+    )
     return [dfs[i] for i in ordered_indices]
 
 
-def _merge_files_pandas(
+def _merge_files_pandas(  # noqa: C901, PLR0912, PLR0913, PLR0915
     inp_dir_files: list,
     strip_extension: bool,
     dim: Dimensions,
@@ -127,7 +136,8 @@ def _merge_files_pandas(
             dfs.append(df)
         common = set(headers[0]).intersection(*[set(h) for h in headers[1:]])
         if len(common) != 0:
-            raise ValueError("Duplicated column names in dataframes")
+            msg = "Duplicated column names in dataframes"
+            raise ValueError(msg)
         df_final = dfs[0]
         for right in dfs[1:]:
             df_final = df_final.join(right, how="left")
@@ -135,7 +145,8 @@ def _merge_files_pandas(
 
     elif dim == "columns" and not same_rows:
         if not map_var:
-            raise ValueError(f"mapVar name should be defined {map_var}")
+            msg = f"mapVar name should be defined {map_var}"
+            raise ValueError(msg)
         dfs = []
         headers = []
         for in_file in tqdm(inp_dir_files, total=len(inp_dir_files), desc="Loading"):
@@ -154,7 +165,8 @@ def _merge_files_pandas(
         dfs = _sorted_dataframe_list_pandas(dfs)
         common = set(headers[0]).intersection(*[set(h) for h in headers[1:]])
         if len(common) != 1 or "indexcolumn" not in common:
-            raise ValueError("Duplicated column names in dataframes")
+            msg = "Duplicated column names in dataframes"
+            raise ValueError(msg)
         df_final = dfs[0]
         for right in dfs[1:]:
             df_final = df_final.merge(right, on="indexcolumn", how="left")
@@ -166,11 +178,14 @@ def _merge_files_pandas(
         for in_file in inp_dir_files:
             df = _load_file_pandas(in_file)
             all_headers.append(list(df.columns))
-        headers = list(set(all_headers[0]).intersection(*all_headers))
+        common_headers = set(all_headers[0]).intersection(
+            *[set(h) for h in all_headers[1:]],
+        )
+        common_header_list: list[str] = list(common_headers)
         logger.info("Merging the data along rows...")
         dfs = []
         for in_file in tqdm(inp_dir_files, total=len(inp_dir_files), desc="Loading"):
-            df = _load_file_pandas(in_file)[headers].copy()
+            df = _load_file_pandas(in_file)[common_header_list].copy()
             outname = in_file.stem if strip_extension else in_file.name
             df["file"] = outname
             cols = ["file"] + [c for c in df.columns if c != "file"]
@@ -229,7 +244,14 @@ def merge_files(  # noqa: PLR0915 PLR0912 PLR0913 C901
 
     if _use_pandas:
         _merge_files_pandas(
-            inp_dir_files, strip_extension, dim, same_rows, same_columns, map_var, out_path, curr_dir
+            inp_dir_files,
+            strip_extension,
+            dim,
+            same_rows,
+            same_columns,
+            map_var,
+            out_path,
+            curr_dir,
         )
         return
 

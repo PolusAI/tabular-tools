@@ -10,6 +10,7 @@ import pytest
 
 try:
     import vaex
+
     HAS_VAEX = True
 except ImportError:
     HAS_VAEX = False
@@ -118,7 +119,11 @@ class Generatedata:
 
 
 # On Python 3.13 vaex is not installed; skip .hdf5 so we don't need vaex to create test data
-FILE_EXT = [[".hdf5", ".parquet", ".csv", ".feather", ".arrow"]] if HAS_VAEX else [[".parquet", ".csv", ".feather", ".arrow"]]
+FILE_EXT = (
+    [[".hdf5", ".parquet", ".csv", ".feather", ".arrow"]]
+    if HAS_VAEX
+    else [[".parquet", ".csv", ".feather", ".arrow"]]
+)
 
 
 def open_merged(path: pathlib.Path) -> pd.DataFrame:
