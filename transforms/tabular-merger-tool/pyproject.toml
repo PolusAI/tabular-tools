@@ -14,16 +14,17 @@ name = "polus-tabular-transforms-tabular-merger"
 version = "0.1.4-dev0"
 description = "Merge vaex supported tabular file format into a single merged file."
 readme = "README.md"
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.12,<3.14"
 dependencies = [
     "typer>=0.24.0",
     "blake3>=1.0.0",
-    "llvmlite>=0.43,<0.47",
-    "vaex>=4.19.0",
+    "llvmlite>=0.46,<0.47",
     "tqdm>=4.67.0",
     "filepattern>=2.1.0",
     "pyarrow>=16.0,<24.0",
-    "numba>=0.60,<0.65",
+    "numba>=0.61,<0.65",
+    "pandas>=2.0.0",
+    "vaex<=4.19.0; python_version < \"3.13\"",
 ]
 
 [project.optional-dependencies]
@@ -38,15 +39,16 @@ dev = [
 ]
 
 [tool.poetry.dependencies]
-python = ">=3.12,<3.13"
-typer = "^0.24.0"
+python = ">=3.12,<3.14"
+typer = "^0.23.0"
 blake3 = "^1.0.0"
-llvmlite = ">=0.43,<0.47"
-vaex = "^4.19.0"
+llvmlite = ">=0.46,<0.47"
+vaex = {version = "<=4.19.0", python = "<3.13"}
 tqdm = "^4.67.0"
 filepattern = "^2.1.0"
 pyarrow = ">=16.0,<24.0"
-numba = ">=0.60,<0.65"
+numba = ">=0.61,<0.65"
+pandas = ">=2.0.0"
 
 [tool.poetry.group.dev.dependencies]
 bump2version = "^1.0.1"
